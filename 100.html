@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>小倉百人一首 フラッシュカード（全100首・決まり字順）</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: 明朝体 (Shippori Mincho & Noto Serif JP) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700;900&family=Shippori+Mincho:wght@400;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      /* 和紙・取り札カラーパレット */
+      --bg-tatami: #ebe7dc;
+      --bg-tatami-dark: #dfd9c8;
+      --washi-base: #fcfaf4;
+      --washi-warm: #f7f3e8;
+      --uguisu-dark: #2c4c34;
+      --uguisu-main: #3b6344;
+      --uguisu-light: #6a8d71;
+      --ink-black: #1a1917;
+      --ink-muted: #57534e;
+      --gold-accent: #b59449;
+    }
+
+    body {
+      font-family: 'Shippori Mincho', 'Noto Serif JP', 'Yu Mincho', 'Hiragino Mincho ProN', serif;
+      background-color: var(--bg-tatami);
+      /* 畳や和室の落ち着いた控えめなテクスチャ背景 */
+      background-image: 
+        radial-gradient(rgba(44, 76, 52, 0.04) 1px, transparent 0),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.4), rgba(223, 217, 200, 0.5));
+      background-size: 20px 20px, 100% 100%;
+      color: var(--ink-black);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 3D フリップアニメーション設定 */
+    .perspective-container {
+      perspective: 1400px;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+      cursor: pointer;
+    }
+
+    .card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      border-radius: 10px;
+      /* 取り札らしいうぐいす色の外枠と奥行き */
+      background-color: var(--uguisu-main);
+      padding: 10px;
+      box-shadow: 
+        0 14px 30px -8px rgba(26, 25, 23, 0.16),
+        0 4px 10px -2px rgba(26, 25, 23, 0.08),
+        inset 0 1px 1px rgba(255, 255, 255, 0.25);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+    }
+
+    /* 札の内側（和紙エリア・二重枠線） */
+    .torifuda-washi {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      background-color: var(--washi-base);
+      /* 繊細で文字の邪魔をしない和紙の繊維・雲龍紙風テクスチャ */
+      background-image: 
+        radial-gradient(ellipse at 20% 25%, rgba(235, 227, 208, 0.45) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 75%, rgba(230, 222, 202, 0.4) 0%, transparent 60%),
+        repeating-linear-gradient(
+          -12deg,
+          rgba(181, 148, 73, 0.025) 0px,
+          rgba(181, 148, 73, 0.025) 1px,
+          transparent 1px,
+          transparent 14px
+        ),
+        repeating-linear-gradient(
+          28deg,
+          rgba(59, 99, 68, 0.02) 0px,
+          rgba(59, 99, 68, 0.02) 1px,
+          transparent 1px,
+          transparent 19px
+        );
+      border-radius: 5px;
+      border: 1.5px solid var(--uguisu-dark);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px;
+      box-shadow: inset 0 0 24px rgba(218, 208, 186, 0.35);
+    }
+
+    /* 内側の細い飾り枠線（二重枠） */
+    .torifuda-inner-frame {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      border: 1px solid rgba(59, 99, 68, 0.45);
+      border-radius: 3px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 1.25rem 1rem;
+    }
+
+    /* 縦書きレイアウト */
+    .vertical-writing {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 0.65rem;
+      height: 100%;
+      max-height: 310px;
+      margin: 0 auto;
+    }
+
+    /* 横書きレイアウト */
+    .horizontal-writing {
+      writing-mode: horizontal-tb;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 0.85rem;
+      width: 100%;
+    }
+
+    /* 最初の句（上の句の初句・下の句の四句目）：大きく太字 */
+    .ku-first {
+      font-weight: 800;
+      color: #11100e;
+      letter-spacing: 0.08em;
+      line-height: 1.35;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    /* 2番目以降の句：標準サイズ・標準太さ */
+    .ku-rest {
+      font-weight: 500;
+      color: #292724;
+      letter-spacing: 0.06em;
+      line-height: 1.4;
+    }
+
+    /* 縦書き時のフォントサイズ調整 */
+    .vertical-writing .ku-first {
+      font-size: clamp(1.55rem, 4.5vw, 2.05rem);
+    }
+    .vertical-writing .ku-rest {
+      font-size: clamp(1.12rem, 3.2vw, 1.38rem);
+    }
+
+    /* 横書き時のフォントサイズ調整 */
+    .horizontal-writing .ku-first {
+      font-size: clamp(1.65rem, 5vw, 2.25rem);
+    }
+    .horizontal-writing .ku-rest {
+      font-size: clamp(1.18rem, 3.5vw, 1.48rem);
+    }
+
+    /* 縦書き時の句の段差（取り札風の自然な配置） */
+    .vertical-writing .ku-line-2 {
+      margin-top: 1.1rem;
+    }
+    .vertical-writing .ku-line-3 {
+      margin-top: 2.2rem;
+    }
+
+    /* 和風カスタムボタン */
+    .wa-btn {
+      background-color: var(--washi-base);
+      border: 1px solid rgba(59, 99, 68, 0.35);
+      color: var(--ink-black);
+      transition: all 0.18s ease;
+      box-shadow: 0 2px 5px rgba(26, 25, 23, 0.06);
+    }
+    .wa-btn:hover:not(:disabled) {
+      background-color: #ffffff;
+      border-color: var(--uguisu-main);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px rgba(44, 76, 52, 0.12);
+    }
+    .wa-btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+    .wa-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .wa-btn-primary {
+      background-color: var(--uguisu-main);
+      border: 1px solid var(--uguisu-dark);
+      color: #fcfaf4;
+    }
+    .wa-btn-primary:hover:not(:disabled) {
+      background-color: var(--uguisu-dark);
+      color: #ffffff;
+    }
+
+    /* カスタムスクロールバー */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(223, 217, 200, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(59, 99, 68, 0.35);
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between py-4 px-3 sm:py-6 sm:px-6 select-none">
+
+  <!-- ヘッダー・コントロールパネル -->
+  <header class="w-full max-w-2xl flex flex-col gap-3 mb-3">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#3b6344]/25 pb-2.5">
+      <div class="flex items-center gap-2.5">
+        <!-- 取り札アイコン（インラインSVG） -->
+        <div class="w-8 h-10 rounded bg-[#3b6344] p-0.5 shadow-sm flex items-center justify-center shrink-0">
+          <div class="w-full h-full bg-[#fcfaf4] rounded-[2px] border border-[#2c4c34] flex items-center justify-center text-[11px] font-bold text-[#2c4c34] leading-none" style="writing-mode: vertical-rl;">
+            百首
+          </div>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-wider text-[#1a1917]">小倉百人一首 暗記札</h1>
+          <p class="text-xs text-[#57534e]">表面：上の句 ／ 裏面：下の句（決まり字順対応）</p>
+        </div>
+      </div>
+
+      <!-- 表示・習得カウンター -->
+      <div class="flex items-center gap-2 text-xs sm:text-sm">
+        <span class="bg-[#fcfaf4]/90 border border-[#3b6344]/30 px-2.5 py-1 rounded-md text-[#2c4c34] font-semibold">
+          習得済: <span id="masteredCount">0</span> / 100
+        </span>
+        <button id="toggleWritingBtn" type="button" class="wa-btn px-2.5 py-1 rounded-md text-xs font-semibold flex items-center gap-1" title="縦書き・横書きの切り替え">
+          <span id="writingModeIcon">縦</span>
+          <span id="writingModeLabel">横書きへ</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- フィルター・並び順バー -->
+    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 bg-[#fcfaf4]/75 backdrop-blur-sm p-2.5 rounded-lg border border-[#3b6344]/20 shadow-sm">
+      <!-- 決まり字フィルター -->
+      <div class="sm:col-span-5 flex items-center gap-1.5">
+        <label for="kimariFilter" class="text-xs font-semibold text-[#2c4c34] whitespace-nowrap">絞込:</label>
+        <select id="kimariFilter" class="w-full bg-[#fcfaf4] border border-[#3b6344]/35 rounded px-2 py-1.5 text-xs sm:text-sm text-[#1a1917] focus:outline-none focus:border-[#3b6344]">
+          <option value="all">すべて（全100首）</option>
+          <option value="1">一字決まり（7首：む・す・め・ふ・さ・ほ・せ）</option>
+          <option value="2">二字決まり（42首）</option>
+          <option value="3">三字決まり（37首）</option>
+          <option value="4">四字決まり（6首）</option>
+          <option value="5">五字決まり（2首）</option>
+          <option value="6">六字決まり（6首：大山札）</option>
+          <option value="unmastered">未習得のみ</option>
+          <option value="mastered">習得済みのみ</option>
+        </select>
+      </div>
+
+      <!-- 並び順セレクト -->
+      <div class="sm:col-span-5 flex items-center gap-1.5">
+        <label for="sortOrder" class="text-xs font-semibold text-[#2c4c34] whitespace-nowrap">順序:</label>
+        <select id="sortOrder" class="w-full bg-[#fcfaf4] border border-[#3b6344]/35 rounded px-2 py-1.5 text-xs sm:text-sm text-[#1a1917] focus:outline-none focus:border-[#3b6344]">
+          <option value="kimari" selected>決まり字の短い順（おすすめ）</option>
+          <option value="number">歌番号順（1番〜100番）</option>
+          <option value="shuffle">シャッフル（ランダム）</option>
+        </select>
+      </div>
+
+      <!-- 再シャッフル・リセット補助ボタン -->
+      <div class="sm:col-span-2 flex items-center justify-end gap-1">
+        <button id="reshuffleBtn" type="button" class="wa-btn w-full py-1.5 px-2 rounded text-xs font-semibold text-[#2c4c34] text-center" title="現在の条件で並び替え直す">
+          混ぜる
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メイン：取り札フラッシュカード領域 -->
+  <main class="w-full max-w-md flex-1 flex flex-col items-center justify-center my-1">
+    
+    <!-- 進捗インジケーター＆習得チェック -->
+    <div class="w-full flex items-center justify-between px-1 mb-2 text-xs sm:text-sm">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-[#2c4c34] bg-[#fcfaf4] px-2.5 py-0.5 rounded-full border border-[#3b6344]/30 shadow-xs">
+          <span id="currentIndexDisplay">1</span> / <span id="totalFilteredDisplay">100</span> 首
+        </span>
+        <span id="faceBadge" class="text-xs font-semibold px-2 py-0.5 rounded bg-[#3b6344]/15 text-[#2c4c34]">
+          表：上の句
+        </span>
+      </div>
+
+      <button id="masteredToggleBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold transition-colors bg-[#fcfaf4] border-[#3b6344]/30 text-[#57534e] hover:border-[#3b6344]">
+        <span id="masteredCheckIcon">○</span>
+        <span id="masteredBtnText">覚えたにする</span>
+      </button>
+    </div>
+
+    <!-- 3D 取り札カード本体 -->
+    <div id="cardTouchArea" class="perspective-container w-full aspect-[3/4.15] max-h-[450px] sm:max-h-[470px]">
+      <div id="flashcard" class="card-inner" role="button" tabindex="0" aria-label="フラッシュカード（クリックで裏返す）">
+        
+        <!-- 表面：上の句（5・7・5） -->
+        <div class="card-face card-front">
+          <div class="torifuda-washi">
+            <div class="torifuda-inner-frame">
+              <!-- 上部の控えめな装飾・ラベル -->
+              <div class="w-full flex justify-between items-center text-[11px] text-[#6a8d71] tracking-widest mb-1">
+                <span>上の句</span>
+                <span id="frontKimariHint" class="opacity-80">一字決まり</span>
+              </div>
+
+              <!-- 歌の本文（上の句） -->
+              <div id="frontTextContainer" class="vertical-writing flex-1 my-auto">
+                <div id="kami1" class="ku-first ku-line-1">むすめふさほせ</div>
+                <div id="kami2" class="ku-rest ku-line-2">かりほのいほの</div>
+                <div id="kami3" class="ku-rest ku-line-3">とまをあらみ</div>
+              </div>
+
+              <!-- 下部の控えめなガイド -->
+              <div class="w-full flex justify-between items-center text-[11px] text-[#57534e]/80 mt-1 pt-1 border-t border-[#3b6344]/15">
+                <span id="frontNumberLabel">第1番</span>
+                <span>タップで下の句へ ↻</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 裏面：下の句（7・7）＋ 決まり字・歌人情報 -->
+        <div class="card-face card-back">
+          <div class="torifuda-washi">
+            <div class="torifuda-inner-frame">
+              <!-- 上部の控えめなラベル -->
+              <div class="w-full flex justify-between items-center text-[11px] text-[#6a8d71] tracking-widest mb-1">
+                <span>下の句（取り札）</span>
+                <span id="backKimariBadge" class="font-bold text-[#2c4c34] bg-[#3b6344]/10 px-2 py-0.5 rounded">
+                  決まり字：む（1字）
+                </span>
+              </div>
+
+              <!-- 歌の本文（下の句） -->
+              <div id="backTextContainer" class="vertical-writing flex-1 my-auto">
+                <div id="shimo1" class="ku-first ku-line-1">わがころもでは</div>
+                <div id="shimo2" class="ku-rest ku-line-2">つゆにぬれつつ</div>
+              </div>
+
+              <!-- 下部の控えめな歌番号・歌人名・決まり字解説 -->
+              <div class="w-full flex flex-col gap-0.5 text-[11px] text-[#57534e] mt-1 pt-1.5 border-t border-[#3b6344]/20">
+                <div class="flex justify-between items-center">
+                  <span id="backPoetInfo" class="font-semibold text-[#1a1917]">第1番 天智天皇</span>
+                  <span id="backKimariDetail" class="text-[#2c4c34] font-semibold">三字決まり「あきの」</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- 空状態メッセージ（フィルターで0件になった場合） -->
+    <div id="emptyStateBox" class="hidden w-full bg-[#fcfaf4] border border-[#3b6344]/30 rounded-lg p-6 text-center my-4 shadow-sm">
+      <p class="text-base font-bold text-[#1a1917] mb-1">該当する歌がありません</p>
+      <p class="text-xs text-[#57534e] mb-3">すべての歌を習得したか、絞り込み条件に一致する札がありません。</p>
+      <button id="resetFilterBtn" type="button" class="wa-btn-primary px-4 py-1.5 rounded text-xs font-semibold">
+        すべて表示に戻す
+      </button>
+    </div>
+
+  </main>
+
+  <!-- フッター：操作ボタン群 -->
+  <footer class="w-full max-w-md flex flex-col items-center gap-2.5 mt-2">
+    <div class="w-full grid grid-cols-3 gap-2.5">
+      <button id="prevBtn" type="button" class="wa-btn py-3 px-3 rounded-lg font-bold text-sm sm:text-base flex items-center justify-center gap-1">
+        <span>←</span>
+        <span>前の札</span>
+      </button>
+
+      <button id="flipBtn" type="button" class="wa-btn-primary py-3 px-3 rounded-lg font-bold text-sm sm:text-base flex items-center justify-center gap-1 shadow-sm">
+        <span>裏返す</span>
+      </button>
+
+      <button id="nextBtn" type="button" class="wa-btn py-3 px-3 rounded-lg font-bold text-sm sm:text-base flex items-center justify-center gap-1">
+        <span>次の札</span>
+        <span>→</span>
+      </button>
+    </div>
+
+    <div class="w-full flex items-center justify-between text-[11px] text-[#57534e] px-1">
+      <span>操作：Spaceで反転 ／ ← → キー・スワイプで移動</span>
+      <button id="resetProgressBtn" type="button" class="underline hover:text-[#1a1917]">習得記録をリセット</button>
+    </div>
+  </footer>
+
+  <!-- 確認モーダル（confirm()の代替） -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-[#fcfaf4] border-2 border-[#3b6344] rounded-lg max-w-xs w-full p-5 shadow-xl text-center">
+      <h2 class="text-base font-bold text-[#1a1917] mb-2">習得記録のリセット</h2>
+      <p class="text-xs text-[#57534e] mb-4 leading-relaxed">「覚えた」にチェックした記録をすべて初期状態に戻しますか？</p>
+      <div class="flex justify-center gap-2.5">
+        <button id="cancelResetBtn" type="button" class="wa-btn px-4 py-1.5 rounded text-xs font-semibold">キャンセル</button>
+        <button id="executeResetBtn" type="button" class="wa-btn-primary px-4 py-1.5 rounded text-xs font-semibold">リセットする</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * 小倉百人一首 全100首データ
+     * すべて正確な歴史的仮名遣いのひらがな表記・句分け・決まり字・歌人名を収録
+     */
+    const HYAKUNIN_ISSHU_DATA = [
+      { id: 1, poet: "天智天皇", kimari: "あきの", kimariLen: 3, kami: ["あきのたの", "かりほのいほの", "とまをあらみ"], shimo: ["わがころもでは", "つゆにぬれつつ"] },
+      { id: 2, poet: "持統天皇", kimari: "はるす", kimariLen: 3, kami: ["はるすぎて", "なつきにけらし", "しろたへの"], shimo: ["ころもほすてふ", "あまのかぐやま"] },
+      { id: 3, poet: "柿本人麻呂", kimari: "あし", kimariLen: 2, kami: ["あしびきの", "やまどりのをの", "しだりをの"], shimo: ["ながながしよを", "ひとりかもねむ"] },
+      { id: 4, poet: "山部赤人", kimari: "たご", kimariLen: 2, kami: ["たごのうらに", "うちいでてみれば", "しろたへの"], shimo: ["ふじのたかねに", "ゆきはふりつつ"] },
+      { id: 5, poet: "猿丸大夫", kimari: "おく", kimariLen: 2, kami: ["おくやまに", "もみぢふみわけ", "なくしかの"], shimo: ["こゑきくときぞ", "あきはかなしき"] },
+      { id: 6, poet: "中納言家持", kimari: "かさ", kimariLen: 2, kami: ["かささぎの", "わたせるはしに", "おくしもの"], shimo: ["しろきをみれば", "よぞふけにける"] },
+      { id: 7, poet: "安倍仲麿", kimari: "あまの", kimariLen: 3, kami: ["あまのはら", "ふりさけみれば", "かすがなる"], shimo: ["みかさのやまに", "いでしつきかも"] },
+      { id: 8, poet: "喜撰法師", kimari: "わがい", kimariLen: 3, kami: ["わがいほは", "みやこのたつみ", "しかぞすむ"], shimo: ["よをうぢやまと", "ひとはいふなり"] },
+      { id: 9, poet: "小野小町", kimari: "はなの", kimariLen: 3, kami: ["はなのいろは", "うつりにけりな", "いたづらに"], shimo: ["わがみよにふる", "ながめせしまに"] },
+      { id: 10, poet: "蝉丸", kimari: "これ", kimariLen: 2, kami: ["これやこの", "ゆくもかへるも", "わかれては"], shimo: ["しるもしらぬも", "あふさかのせき"] },
+      { id: 11, poet: "参議篁", kimari: "わたのはらや", kimariLen: 6, kami: ["わたのはら", "やそしまかけて", "こぎいでぬと"], shimo: ["ひとにはつげよ", "あまのつりぶね"] },
+      { id: 12, poet: "僧正遍昭", kimari: "あまつ", kimariLen: 3, kami: ["あまつかぜ", "くものかよひぢ", "ふきとぢよ"], shimo: ["をとめのすがた", "しばしとどめむ"] },
+      { id: 13, poet: "陽成院", kimari: "つく", kimariLen: 2, kami: ["つくばねの", "みねよりおつる", "みなのがは"], shimo: ["こひぞつもりて", "ふちとなりぬる"] },
+      { id: 14, poet: "河原左大臣", kimari: "みち", kimariLen: 2, kami: ["みちのくの", "しのぶもぢずり", "たれゆゑに"], shimo: ["みだれそめにし", "われならなくに"] },
+      { id: 15, poet: "光孝天皇", kimari: "きみがためは", kimariLen: 6, kami: ["きみがため", "はるののにいでて", "わかなつむ"], shimo: ["わがころもでに", "ゆきはふりつつ"] },
+      { id: 16, poet: "中納言行平", kimari: "たち", kimariLen: 2, kami: ["たちわかれ", "いなばのやまの", "みねにおふる"], shimo: ["まつとしきかば", "いまかへりこむ"] },
+      { id: 17, poet: "在原業平朝臣", kimari: "ちは", kimariLen: 2, kami: ["ちはやぶる", "かみよもきかず", "たつたがは"], shimo: ["からくれなゐに", "みづくくるとは"] },
+      { id: 18, poet: "藤原敏行朝臣", kimari: "す", kimariLen: 1, kami: ["すみのえの", "きしによるなみ", "よるさへや"], shimo: ["ゆめのかよひぢ", "ひとめよくらむ"] },
+      { id: 19, poet: "伊勢", kimari: "なにわが", kimariLen: 4, kami: ["なにはがた", "みじかきあしの", "ふしのまも"], shimo: ["あはでこのよを", "すぐしてよとや"] },
+      { id: 20, poet: "元良親王", kimari: "わび", kimariLen: 2, kami: ["わびぬれば", "いまはたおなじ", "なにはなる"], shimo: ["みをつくしても", "あはむとぞおもふ"] },
+      { id: 21, poet: "素性法師", kimari: "いまこ", kimariLen: 3, kami: ["いまこむと", "いひしばかりに", "ながつきの"], shimo: ["ありあけのつきを", "まちいでつるかな"] },
+      { id: 22, poet: "文屋康秀", kimari: "ふ", kimariLen: 1, kami: ["ふくからに", "あきのくさきの", "しをるれば"], shimo: ["むべやまかぜを", "あらしといふらむ"] },
+      { id: 23, poet: "大江千里", kimari: "つき", kimariLen: 2, kami: ["つきみれば", "ちぢにものこそ", "かなしけれ"], shimo: ["わがみひとつの", "あきにはあらねど"] },
+      { id: 24, poet: "菅家", kimari: "この", kimariLen: 2, kami: ["このたびは", "ぬさもとりあへず", "たむけやま"], shimo: ["もみぢのにしき", "かみのまにまに"] },
+      { id: 25, poet: "三条右大臣", kimari: "なにし", kimariLen: 3, kami: ["なにしおはば", "あふさかやまの", "さねかづら"], shimo: ["ひとにしられで", "くるよしもがな"] },
+      { id: 26, poet: "貞信公", kimari: "をぐ", kimariLen: 2, kami: ["をぐらやま", "みねのもみぢば", "こころあらば"], shimo: ["いまひとたびの", "みゆきまたなむ"] },
+      { id: 27, poet: "中納言兼輔", kimari: "みかの", kimariLen: 3, kami: ["みかのはら", "わきてながるる", "いづみがは"], shimo: ["いつみきとてか", "こひしかるらむ"] },
+      { id: 28, poet: "源宗于朝臣", kimari: "やまざ", kimariLen: 3, kami: ["やまざとは", "ふゆぞさびしさ", "まさりける"], shimo: ["ひとめもくさも", "かれぬとおもへば"] },
+      { id: 29, poet: "凡河内躬恒", kimari: "こころあ", kimariLen: 4, kami: ["こころあてに", "をらばやをらむ", "はつしもの"], shimo: ["おきまどはせる", "しらぎくのはな"] },
+      { id: 30, poet: "壬生忠岑", kimari: "ありあ", kimariLen: 3, kami: ["ありあけの", "つれなくみえし", "わかれより"], shimo: ["あかつきばかり", "うきものはなし"] },
+      { id: 31, poet: "坂上是則", kimari: "あさぼらけあ", kimariLen: 6, kami: ["あさぼらけ", "ありあけのつきと", "みるまでに"], shimo: ["よしののさとに", "ふれるしらゆき"] },
+      { id: 32, poet: "春道列樹", kimari: "やまが", kimariLen: 3, kami: ["やまがはに", "かぜのかけたる", "しがらみは"], shimo: ["ながれもあへぬ", "もみぢなりけり"] },
+      { id: 33, poet: "紀友則", kimari: "ひさ", kimariLen: 2, kami: ["ひさかたの", "ひかりのどけき", "はるのひに"], shimo: ["しづごころなく", "はなのちるらむ"] },
+      { id: 34, poet: "藤原興風", kimari: "たれ", kimariLen: 2, kami: ["たれをかも", "しるひとにせむ", "たかさごの"], shimo: ["まつもむかしの", "ともならなくに"] },
+      { id: 35, poet: "紀貫之", kimari: "ひとは", kimariLen: 3, kami: ["ひとはいさ", "こころもしらず", "ふるさとは"], shimo: ["はなぞむかしの", "かににほひける"] },
+      { id: 36, poet: "清原深養父", kimari: "なつ", kimariLen: 2, kami: ["なつのよは", "まだよひながら", "あけぬるを"], shimo: ["くものいづこに", "つきやどるらむ"] },
+      { id: 37, poet: "文屋朝康", kimari: "しら", kimariLen: 2, kami: ["しらつゆに", "かぜのふきしく", "あきののは"], shimo: ["つらぬきとめぬ", "たまぞちりける"] },
+      { id: 38, poet: "右近", kimari: "わすら", kimariLen: 3, kami: ["わすらるる", "みをばおもはず", "ちかひてし"], shimo: ["ひとのいのちの", "をしくもあるかな"] },
+      { id: 39, poet: "参議等", kimari: "あさぢ", kimariLen: 3, kami: ["あさぢふの", "をののしのはら", "しのぶれど"], shimo: ["あまりてなどか", "ひとのこひしき"] },
+      { id: 40, poet: "平兼盛", kimari: "しの", kimariLen: 2, kami: ["しのぶれど", "いろにいでにけり", "わがこひは"], shimo: ["ものやおもふと", "ひとのとふまで"] },
+      { id: 41, poet: "壬生忠見", kimari: "こひ", kimariLen: 2, kami: ["こひすてふ", "わがなはまだき", "たちにけり"], shimo: ["ひとしれずこそ", "おもひそめしか"] },
+      { id: 42, poet: "清原元輔", kimari: "ちぎりき", kimariLen: 4, kami: ["ちぎりきな", "かたみにそでを", "しぼりつつ"], shimo: ["すゑのまつやま", "なみこさじとは"] },
+      { id: 43, poet: "権中納言敦忠", kimari: "あひ", kimariLen: 2, kami: ["あひみての", "のちのこころに", "くらぶれば"], shimo: ["むかしはものを", "おもはざりけり"] },
+      { id: 44, poet: "中納言朝忠", kimari: "あふこ", kimariLen: 3, kami: ["あふことの", "たえてしなくは", "なかなかに"], shimo: ["ひとをもみをも", "うらみざらまし"] },
+      { id: 45, poet: "謙徳公", kimari: "あはれ", kimariLen: 3, kami: ["あはれとも", "いふべきひとは", "おもほえで"], shimo: ["みのいたづらに", "なりぬべきかな"] },
+      { id: 46, poet: "曾禰好忠", kimari: "ゆら", kimariLen: 2, kami: ["ゆらのとを", "わたるふなびと", "かぢをたえ"], shimo: ["ゆくへもしらぬ", "こひのみちかな"] },
+      { id: 47, poet: "恵慶法師", kimari: "やへ", kimariLen: 2, kami: ["やへむぐら", "しげれるやどの", "さびしきに"], shimo: ["ひとこそみえね", "あきはきにけり"] },
+      { id: 48, poet: "源重之", kimari: "かぜを", kimariLen: 3, kami: ["かぜをいたみ", "いはうつなみの", "おのれのみ"], shimo: ["くだけてものを", "おもふころかな"] },
+      { id: 49, poet: "大中臣能宣朝臣", kimari: "みかき", kimariLen: 3, kami: ["みかきもり", "ゑじのたくひの", "よるはもえ"], shimo: ["ひるはきえつつ", "ものをこそおもへ"] },
+      { id: 50, poet: "藤原義孝", kimari: "きみがためを", kimariLen: 6, kami: ["きみがため", "をしからざりし", "いのちさへ"], shimo: ["ながくもがなと", "おもひけるかな"] },
+      { id: 51, poet: "藤原実方朝臣", kimari: "かく", kimariLen: 2, kami: ["かくとだに", "えやはいぶきの", "さしもぐさ"], shimo: ["さしもしらじな", "もゆるおもひを"] },
+      { id: 52, poet: "藤原道信朝臣", kimari: "あけ", kimariLen: 2, kami: ["あけぬれば", "くるるものとは", "しりながら"], shimo: ["なほうらめしき", "あさぼらけかな"] },
+      { id: 53, poet: "右大将道綱母", kimari: "なげき", kimariLen: 3, kami: ["なげきつつ", "ひとりぬるよの", "あくるまは"], shimo: ["いかにひさしき", "ものとかはしる"] },
+      { id: 54, poet: "儀同三司母", kimari: "わすれ", kimariLen: 3, kami: ["わすれじの", "ゆくすゑまでは", "かたければ"], shimo: ["けふをかぎりの", "いのちともがな"] },
+      { id: 55, poet: "大納言公任", kimari: "たき", kimariLen: 2, kami: ["たきのおとは", "たえてひさしく", "なりぬれど"], shimo: ["なこそながれて", "なほきこえけれ"] },
+      { id: 56, poet: "和泉式部", kimari: "あらざ", kimariLen: 3, kami: ["あらざらむ", "このよのほかの", "おもひでに"], shimo: ["いまひとたびの", "あふこともがな"] },
+      { id: 57, poet: "紫式部", kimari: "め", kimariLen: 1, kami: ["めぐりあひて", "みしやそれとも", "わかぬまに"], shimo: ["くもがくれにし", "よはのつきかな"] },
+      { id: 58, poet: "大弐三位", kimari: "ありま", kimariLen: 3, kami: ["ありまやま", "ゐなのささはら", "かぜふけば"], shimo: ["いでそよひとを", "わすれやはする"] },
+      { id: 59, poet: "赤染衛門", kimari: "やす", kimariLen: 2, kami: ["やすらはで", "ねなましものを", "さよふけて"], shimo: ["かたぶくまでの", "つきをみしかな"] },
+      { id: 60, poet: "小式部内侍", kimari: "おほえ", kimariLen: 3, kami: ["おほえやま", "いくののみちの", "とほければ"], shimo: ["まだふみもみず", "あまのはしだて"] },
+      { id: 61, poet: "伊勢大輔", kimari: "いに", kimariLen: 2, kami: ["いにしへの", "ならのみやこの", "やへざくら"], shimo: ["けふここのへに", "にほひぬるかな"] },
+      { id: 62, poet: "清少納言", kimari: "よを", kimariLen: 2, kami: ["よをこめて", "とりのそらねは", "はかるとも"], shimo: ["よにあふさかの", "せきはゆるさじ"] },
+      { id: 63, poet: "左京大夫道雅", kimari: "いまは", kimariLen: 3, kami: ["いまはただ", "おもひたえなむ", "とばかりを"], shimo: ["ひとづてならで", "いふよしもがな"] },
+      { id: 64, poet: "権中納言定頼", kimari: "あさぼらけう", kimariLen: 6, kami: ["あさぼらけ", "うぢのかはぎり", "たえだえに"], shimo: ["あらはれわたる", "せぜのあじろぎ"] },
+      { id: 65, poet: "相模", kimari: "うら", kimariLen: 2, kami: ["うらみわび", "ほさぬそでだに", "あるものを"], shimo: ["こひにくちなむ", "なこそをしけれ"] },
+      { id: 66, poet: "前大僧正行尊", kimari: "もろ", kimariLen: 2, kami: ["もろともに", "あはれとおもへ", "やまざくら"], shimo: ["はなよりほかに", "しるひともなし"] },
+      { id: 67, poet: "周防内侍", kimari: "はるの", kimariLen: 3, kami: ["はるのよの", "ゆめばかりなる", "たまくらに"], shimo: ["かひなくたたむ", "なこそをしけれ"] },
+      { id: 68, poet: "三条院", kimari: "こころに", kimariLen: 4, kami: ["こころにも", "あらでうきよに", "ながらへば"], shimo: ["こひしかるべき", "よはのつきかな"] },
+      { id: 69, poet: "能因法師", kimari: "あらし", kimariLen: 3, kami: ["あらしふく", "みむろのやまの", "もみぢばは"], shimo: ["たつたのかはの", "にしきなりけり"] },
+      { id: 70, poet: "良暹法師", kimari: "さ", kimariLen: 1, kami: ["さびしさに", "やどをたちいでて", "ながむれば"], shimo: ["いづくもおなじ", "あきのゆふぐれ"] },
+      { id: 71, poet: "大納言経信", kimari: "ゆふ", kimariLen: 2, kami: ["ゆふされば", "かどたのいなば", "おとづれて"], shimo: ["あしのまろやに", "あきかぜぞふく"] },
+      { id: 72, poet: "祐子内親王家紀伊", kimari: "おと", kimariLen: 2, kami: ["おとにきく", "たかしのはまの", "あだなみは"], shimo: ["かけじやそでの", "ぬれもこそすれ"] },
+      { id: 73, poet: "前中納言匡房", kimari: "たか", kimariLen: 2, kami: ["たかさごの", "をのへのさくら", "さきにけり"], shimo: ["とやまのかすみ", "たたずもあらなむ"] },
+      { id: 74, poet: "源俊頼朝臣", kimari: "うか", kimariLen: 2, kami: ["うかりける", "ひとをはつせの", "やまおろしよ"], shimo: ["はげしかれとは", "いのらぬものを"] },
+      { id: 75, poet: "藤原基俊", kimari: "ちぎりお", kimariLen: 4, kami: ["ちぎりおきし", "させもがつゆを", "いのちにて"], shimo: ["あはれことしの", "あきもいぬめり"] },
+      { id: 76, poet: "法性寺入道前関白太政大臣", kimari: "わたのはらこ", kimariLen: 6, kami: ["わたのはら", "こぎいでてみれば", "ひさかたの"], shimo: ["くもゐにまがふ", "おきつしらなみ"] },
+      { id: 77, poet: "崇徳院", kimari: "せ", kimariLen: 1, kami: ["せをはやみ", "いはにせかるる", "たきがはの"], shimo: ["われてもすゑに", "あはむとぞおもふ"] },
+      { id: 78, poet: "源兼昌", kimari: "あはぢ", kimariLen: 3, kami: ["あはぢしま", "かよふちどりの", "なくこゑに"], shimo: ["いくよねざめぬ", "すまのせきもり"] },
+      { id: 79, poet: "左京大夫顕輔", kimari: "あきか", kimariLen: 3, kami: ["あきかぜに", "たなびくくもの", "たえまより"], shimo: ["もれいづるつきの", "かげのさやけさ"] },
+      { id: 80, poet: "待賢門院堀河", kimari: "ながか", kimariLen: 3, kami: ["ながからむ", "こころもしらず", "くろかみの"], shimo: ["みだれてけさは", "ものをこそおもへ"] },
+      { id: 81, poet: "後徳大寺左大臣", kimari: "ほ", kimariLen: 1, kami: ["ほととぎす", "なきつるかたを", "ながむれば"], shimo: ["ただありあけの", "つきぞのこれる"] },
+      { id: 82, poet: "道因法師", kimari: "おも", kimariLen: 2, kami: ["おもひわび", "さてもいのちは", "あるものを"], shimo: ["うきにたへぬは", "なみだなりけり"] },
+      { id: 83, poet: "皇太后宮大夫俊成", kimari: "よのなかよ", kimariLen: 5, kami: ["よのなかよ", "みちこそなけれ", "おもひいる"], shimo: ["やまのおくにも", "しかぞなくなる"] },
+      { id: 84, poet: "藤原清輔朝臣", kimari: "ながら", kimariLen: 3, kami: ["ながらへば", "またこのごろや", "しのばれむ"], shimo: ["うしとみしよぞ", "いまはこひしき"] },
+      { id: 85, poet: "俊恵法師", kimari: "よも", kimariLen: 2, kami: ["よもすがら", "ものおもふころは", "あけやらで"], shimo: ["ねやのひまさへ", "つれなかりけり"] },
+      { id: 86, poet: "西行法師", kimari: "なげけ", kimariLen: 3, kami: ["なげけとて", "つきやはものを", "おもはする"], shimo: ["かこちがほなる", "わがなみだかな"] },
+      { id: 87, poet: "寂蓮法師", kimari: "む", kimariLen: 1, kami: ["むらさめの", "つゆもまだひぬ", "まきのほに"], shimo: ["きりたちのぼる", "あきのゆふぐれ"] },
+      { id: 88, poet: "皇嘉門院別当", kimari: "なにわえ", kimariLen: 4, kami: ["なにはえの", "あしのかりねの", "ひとよゆゑ"], shimo: ["みをつくしてや", "こひわたるべき"] },
+      { id: 89, poet: "式子内親王", kimari: "たま", kimariLen: 2, kami: ["たまのをよ", "たえなばたえね", "ながらへば"], shimo: ["しのぶることの", "よわりもぞする"] },
+      { id: 90, poet: "殷富門院大輔", kimari: "みせば", kimariLen: 3, kami: ["みせばやな", "をじまのあまの", "そでだにも"], shimo: ["ぬれにぞぬれし", "いろはかはらず"] },
+      { id: 91, poet: "後京極摂政前太政大臣", kimari: "きり", kimariLen: 2, kami: ["きりぎりす", "なくやしもよの", "さむしろに"], shimo: ["ころもかたしき", "ひとりかもねむ"] },
+      { id: 92, poet: "二条院讃岐", kimari: "わがそ", kimariLen: 3, kami: ["わがそでは", "しほひにみえぬ", "おきのいしの"], shimo: ["ひとこそしらね", "かわくまもなし"] },
+      { id: 93, poet: "鎌倉右大臣", kimari: "よのなかは", kimariLen: 5, kami: ["よのなかは", "つねにもがもな", "なぎさこぐ"], shimo: ["あまのをぶねの", "つなでかなしも"] },
+      { id: 94, poet: "参議雅経", kimari: "みよ", kimariLen: 2, kami: ["みよしのの", "やまのあきかぜ", "さよふけて"], shimo: ["ふるさとさむく", "ころもうつなり"] },
+      { id: 95, poet: "前大僧正慈円", kimari: "おほけ", kimariLen: 3, kami: ["おほけなく", "うきよのたみに", "おほふかな"], shimo: ["わがたつそまに", "すみぞめのそで"] },
+      { id: 96, poet: "入道前太政大臣", kimari: "はなさ", kimariLen: 3, kami: ["はなさそふ", "あらしのにはの", "ゆきならで"], shimo: ["ふりゆくものは", "わがみなりけり"] },
+      { id: 97, poet: "権中納言定家", kimari: "こぬ", kimariLen: 2, kami: ["こぬひとを", "まつほのうらの", "ゆふなぎに"], shimo: ["やくやもしほの", "みもこがれつつ"] },
+      { id: 98, poet: "従二位家隆", kimari: "かぜそ", kimariLen: 3, kami: ["かぜそよぐ", "ならのをがはの", "ゆふぐれは"], shimo: ["みそぎぞなつの", "しるしなりける"] },
+      { id: 99, poet: "後鳥羽院", kimari: "ひとも", kimariLen: 3, kami: ["ひともをし", "ひともうらめし", "あぢきなく"], shimo: ["よをおもふゆゑに", "ものおもふみは"] },
+      { id: 100, poet: "順徳院", kimari: "もも", kimariLen: 2, kami: ["ももしきや", "ふるきのきばの", "しのぶにも"], shimo: ["なほあまりある", "むかしなりけり"] }
+    ];
+
+    // 決まり字の長さ（漢数字ラベル）
+    const KANJI_NUM = { 1: "一字決まり", 2: "二字決まり", 3: "三字決まり", 4: "四字決まり", 5: "五字決まり", 6: "六字決まり" };
+
+    // アプリケーション状態
+    const state = {
+      deck: [],
+      currentIndex: 0,
+      isFlipped: false,
+      isVertical: true,
+      filter: "all",
+      sort: "kimari",
+      masteredIds: new Set()
+    };
+
+    // DOM要素の取得
+    const els = {
+      flashcard: document.getElementById("flashcard"),
+      cardTouchArea: document.getElementById("cardTouchArea"),
+      emptyStateBox: document.getElementById("emptyStateBox"),
+      frontTextContainer: document.getElementById("frontTextContainer"),
+      backTextContainer: document.getElementById("backTextContainer"),
+      kami1: document.getElementById("kami1"),
+      kami2: document.getElementById("kami2"),
+      kami3: document.getElementById("kami3"),
+      shimo1: document.getElementById("shimo1"),
+      shimo2: document.getElementById("shimo2"),
+      frontKimariHint: document.getElementById("frontKimariHint"),
+      frontNumberLabel: document.getElementById("frontNumberLabel"),
+      backKimariBadge: document.getElementById("backKimariBadge"),
+      backPoetInfo: document.getElementById("backPoetInfo"),
+      backKimariDetail: document.getElementById("backKimariDetail"),
+      currentIndexDisplay: document.getElementById("currentIndexDisplay"),
+      totalFilteredDisplay: document.getElementById("totalFilteredDisplay"),
+      faceBadge: document.getElementById("faceBadge"),
+      masteredCount: document.getElementById("masteredCount"),
+      masteredToggleBtn: document.getElementById("masteredToggleBtn"),
+      masteredCheckIcon: document.getElementById("masteredCheckIcon"),
+      masteredBtnText: document.getElementById("masteredBtnText"),
+      kimariFilter: document.getElementById("kimariFilter"),
+      sortOrder: document.getElementById("sortOrder"),
+      reshuffleBtn: document.getElementById("reshuffleBtn"),
+      toggleWritingBtn: document.getElementById("toggleWritingBtn"),
+      writingModeIcon: document.getElementById("writingModeIcon"),
+      writingModeLabel: document.getElementById("writingModeLabel"),
+      prevBtn: document.getElementById("prevBtn"),
+      flipBtn: document.getElementById("flipBtn"),
+      nextBtn: document.getElementById("nextBtn"),
+      resetFilterBtn: document.getElementById("resetFilterBtn"),
+      resetProgressBtn: document.getElementById("resetProgressBtn"),
+      confirmModal: document.getElementById("confirmModal"),
+      cancelResetBtn: document.getElementById("cancelResetBtn"),
+      executeResetBtn: document.getElementById("executeResetBtn")
+    };
+
+    // ローカルストレージから習得済みを読み込み
+    function loadProgress() {
+      try {
+        const saved = localStorage.getItem("hyakunin_isshu_mastered_v1");
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            state.masteredIds = new Set(parsed);
+          }
+        }
+      } catch (e) {
+        console.warn("Storage load failed:", e);
+      }
+    }
+
+    // ローカルストレージへ保存
+    function saveProgress() {
+      try {
+        localStorage.setItem("hyakunin_isshu_mastered_v1", JSON.stringify([...state.masteredIds]));
+      } catch (e) {
+        console.warn("Storage save failed:", e);
+      }
+    }
+
+    // 決まり字の覚えやすい順（む・す・め・ふ・さ・ほ・せ → 2字 → 3字 → 4字 → 5字 → 6字）
+    const MUSUMEFUSAHOSE_ORDER = { 87: 1, 18: 2, 57: 3, 22: 4, 70: 5, 81: 6, 77: 7 };
+
+    function sortPoems(list, sortMode) {
+      const copy = [...list];
+      if (sortMode === "number") {
+        copy.sort((a, b) => a.id - b.id);
+      } else if (sortMode === "kimari") {
+        copy.sort((a, b) => {
+          if (a.kimariLen !== b.kimariLen) {
+            return a.kimariLen - b.kimariLen;
+          }
+          // 1字決まりは「む・す・め・ふ・さ・ほ・せ」順
+          if (a.kimariLen === 1) {
+            return (MUSUMEFUSAHOSE_ORDER[a.id] || 99) - (MUSUMEFUSAHOSE_ORDER[b.id] || 99);
+          }
+          // 同じ決まり字長さ内では決まり字の五十音順→歌番号順
+          const cmp = a.kimari.localeCompare(b.kimari, "ja");
+          return cmp !== 0 ? cmp : a.id - b.id;
+        });
+      } else if (sortMode === "shuffle") {
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+      }
+      return copy;
+    }
+
+    // デッキの再構築（フィルター＆ソート適用）
+    function rebuildDeck(resetIndex = true) {
+      let filtered = HYAKUNIN_ISSHU_DATA.filter(poem => {
+        if (state.filter === "all") return true;
+        if (state.filter === "mastered") return state.masteredIds.has(poem.id);
+        if (state.filter === "unmastered") return !state.masteredIds.has(poem.id);
+        return poem.kimariLen === Number(state.filter);
+      });
+
+      state.deck = sortPoems(filtered, state.sort);
+
+      if (resetIndex) {
+        state.currentIndex = 0;
+      } else if (state.currentIndex >= state.deck.length) {
+        state.currentIndex = Math.max(0, state.deck.length - 1);
+      }
+
+      state.isFlipped = false;
+      renderCard(true);
+    }
+
+    // カード表示の描画更新（instantReset=true の場合は反転アニメーションをスキップして瞬時に表面へ戻す）
+    function renderCard(instantReset = false) {
+      els.masteredCount.textContent = state.masteredIds.size;
+
+      if (instantReset) {
+        els.flashcard.style.transition = "none";
+      }
+
+      // フリップ状態の反映
+      if (state.isFlipped) {
+        els.flashcard.classList.add("is-flipped");
+        els.faceBadge.textContent = "裏：下の句";
+        els.faceBadge.className = "text-xs font-semibold px-2 py-0.5 rounded bg-[#2c4c34] text-[#fcfaf4]";
+        els.flipBtn.textContent = "表へ戻す";
+      } else {
+        els.flashcard.classList.remove("is-flipped");
+        els.faceBadge.textContent = "表：上の句";
+        els.faceBadge.className = "text-xs font-semibold px-2 py-0.5 rounded bg-[#3b6344]/15 text-[#2c4c34]";
+        els.flipBtn.textContent = "裏返す";
+      }
+
+      if (instantReset) {
+        // 強制リフローで瞬時の表面リセットを確定させてからトランジションを復元
+        void els.flashcard.offsetWidth;
+        els.flashcard.style.transition = "";
+      }
+
+      // 縦書き・横書きクラスの反映
+      const writingClass = state.isVertical ? "vertical-writing flex-1 my-auto" : "horizontal-writing flex-1 my-auto";
+      els.frontTextContainer.className = writingClass;
+      els.backTextContainer.className = writingClass;
+      els.writingModeIcon.textContent = state.isVertical ? "縦" : "横";
+      els.writingModeLabel.textContent = state.isVertical ? "横書きへ" : "縦書きへ";
+
+      // デッキが空の場合
+      if (state.deck.length === 0) {
+        els.cardTouchArea.classList.add("hidden");
+        els.emptyStateBox.classList.remove("hidden");
+        els.currentIndexDisplay.textContent = "0";
+        els.totalFilteredDisplay.textContent = "0";
+        els.prevBtn.disabled = true;
+        els.nextBtn.disabled = true;
+        els.flipBtn.disabled = true;
+        els.masteredToggleBtn.disabled = true;
+        return;
+      }
+
+      els.cardTouchArea.classList.remove("hidden");
+      els.emptyStateBox.classList.add("hidden");
+      els.prevBtn.disabled = false;
+      els.nextBtn.disabled = false;
+      els.flipBtn.disabled = false;
+      els.masteredToggleBtn.disabled = false;
+
+      const poem = state.deck[state.currentIndex];
+
+      // 進捗表示
+      els.currentIndexDisplay.textContent = state.currentIndex + 1;
+      els.totalFilteredDisplay.textContent = state.deck.length;
+
+      // 表面（上の句：5・7・5）
+      els.kami1.textContent = poem.kami[0];
+      els.kami2.textContent = poem.kami[1];
+      els.kami3.textContent = poem.kami[2];
+      els.frontKimariHint.textContent = KANJI_NUM[poem.kimariLen];
+      els.frontNumberLabel.textContent = `第${poem.id}番`;
+
+      // 裏面（下の句：7・7）
+      els.shimo1.textContent = poem.shimo[0];
+      els.shimo2.textContent = poem.shimo[1];
+      els.backKimariBadge.textContent = `決まり字：「${poem.kimari}」`;
+      els.backPoetInfo.textContent = `第${poem.id}番　${poem.poet}`;
+      els.backKimariDetail.textContent = `${KANJI_NUM[poem.kimariLen]}（${poem.kimariLen}字）`;
+
+      // 習得済みボタンの表示更新
+      const isMastered = state.masteredIds.has(poem.id);
+      if (isMastered) {
+        els.masteredToggleBtn.className = "flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-bold transition-colors bg-[#3b6344] border-[#2c4c34] text-[#fcfaf4]";
+        els.masteredCheckIcon.textContent = "✓";
+        els.masteredBtnText.textContent = "習得済み";
+      } else {
+        els.masteredToggleBtn.className = "flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold transition-colors bg-[#fcfaf4] border-[#3b6344]/30 text-[#57534e] hover:border-[#3b6344]";
+        els.masteredCheckIcon.textContent = "○";
+        els.masteredBtnText.textContent = "覚えたにする";
+      }
+    }
+
+    // カード反転
+    function toggleFlip() {
+      if (state.deck.length === 0) return;
+      state.isFlipped = !state.isFlipped;
+      renderCard();
+    }
+
+    // 次の札へ
+    function goNext() {
+      if (state.deck.length === 0) return;
+      state.isFlipped = false;
+      state.currentIndex = (state.currentIndex + 1) % state.deck.length;
+      renderCard(true);
+    }
+
+    // 前の札へ
+    function goPrev() {
+      if (state.deck.length === 0) return;
+      state.isFlipped = false;
+      state.currentIndex = (state.currentIndex - 1 + state.deck.length) % state.deck.length;
+      renderCard(true);
+    }
+
+    // 習得状態の切り替え
+    function toggleMastered() {
+      if (state.deck.length === 0) return;
+      const poem = state.deck[state.currentIndex];
+      if (state.masteredIds.has(poem.id)) {
+        state.masteredIds.delete(poem.id);
+      } else {
+        state.masteredIds.add(poem.id);
+      }
+      saveProgress();
+
+      // 「未習得のみ」「習得済みのみ」フィルター中の場合はリスト再構築
+      if (state.filter === "mastered" || state.filter === "unmastered") {
+        rebuildDeck(false);
+      } else {
+        renderCard();
+      }
+    }
+
+    // イベントリスナー登録
+    els.flashcard.addEventListener("click", toggleFlip);
+    els.flipBtn.addEventListener("click", toggleFlip);
+    els.nextBtn.addEventListener("click", goNext);
+    els.prevBtn.addEventListener("click", goPrev);
+    els.masteredToggleBtn.addEventListener("click", toggleMastered);
+
+    els.toggleWritingBtn.addEventListener("click", () => {
+      state.isVertical = !state.isVertical;
+      renderCard();
+    });
+
+    els.kimariFilter.addEventListener("change", (e) => {
+      state.filter = e.target.value;
+      rebuildDeck(true);
+    });
+
+    els.sortOrder.addEventListener("change", (e) => {
+      state.sort = e.target.value;
+      rebuildDeck(true);
+    });
+
+    els.reshuffleBtn.addEventListener("click", () => {
+      state.sort = "shuffle";
+      els.sortOrder.value = "shuffle";
+      rebuildDeck(true);
+    });
+
+    els.resetFilterBtn.addEventListener("click", () => {
+      state.filter = "all";
+      els.kimariFilter.value = "all";
+      rebuildDeck(true);
+    });
+
+    // リセット確認モーダル操作
+    els.resetProgressBtn.addEventListener("click", () => {
+      els.confirmModal.classList.remove("hidden");
+    });
+    els.cancelResetBtn.addEventListener("click", () => {
+      els.confirmModal.classList.add("hidden");
+    });
+    els.executeResetBtn.addEventListener("click", () => {
+      state.masteredIds.clear();
+      saveProgress();
+      els.confirmModal.classList.add("hidden");
+      rebuildDeck(false);
+    });
+
+    // キーボードショートカット（Spaceで反転、左右矢印で移動）
+    document.addEventListener("keydown", (e) => {
+      if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
+      if (!els.confirmModal.classList.contains("hidden")) return;
+
+      if (e.code === "Space" || e.key === "Enter") {
+        if (document.activeElement !== els.prevBtn && document.activeElement !== els.nextBtn) {
+          e.preventDefault();
+          toggleFlip();
+        }
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        goNext();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        goPrev();
+      }
+    });
+
+    // タッチスワイプ操作（左右スワイプで前後の札へ移動）
+    let touchStartX = 0;
+    let touchStartY = 0;
+    els.cardTouchArea.addEventListener("touchstart", (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+      touchStartY = e.changedTouches[0].screenY;
+    }, { passive: true });
+
+    els.cardTouchArea.addEventListener("touchend", (e) => {
+      const dx = e.changedTouches[0].screenX - touchStartX;
+      const dy = e.changedTouches[0].screenY - touchStartY;
+      // 横方向のスワイプが十分大きく、縦スクロールでない場合
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx < 0) {
+          goNext();
+        } else {
+          goPrev();
+        }
+      }
+    }, { passive: true });
+
+    // 初期化実行
+    window.addEventListener("DOMContentLoaded", () => {
+      loadProgress();
+      rebuildDeck(true);
+    });
+  </script>
+</body>
+</html>
